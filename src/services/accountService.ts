@@ -139,6 +139,20 @@ export async function deleteAccountPermanently(userId: string) {
     }
   }
 
+  const chatTables = [
+    supabaseAdmin.from("multi_test_participants").delete().eq("user_id", userId),
+    supabaseAdmin.from("chat_messages").delete().eq("user_id", userId),
+    supabaseAdmin.from("chat_share_settings").delete().eq("user_id", userId),
+    supabaseAdmin.from("multi_tests").delete().eq("host_id", userId),
+  ];
+
+  for (const query of chatTables) {
+    const { error } = await query;
+    if (error && !/relation|schema cache|does not exist/i.test(error.message)) {
+      throw new Error(error.message);
+    }
+  }
+
   const tables = [
     supabaseAdmin.from("attempts").delete().eq("user_id", userId),
     supabaseAdmin.from("questions").delete().eq("creator_id", userId),

@@ -1,7 +1,13 @@
-import { Router, Request, Response } from "express";
+import { NextFunction, Router, Request, Response } from "express";
 import multer from "multer";
 import fs from "fs";
 import path from "path";
+import {
+  exceedsUploadLimit,
+  fileTooLargeBody,
+  MAX_DOCUMENT_UPLOAD_BYTES,
+  uploadLimitsPayload,
+} from "../lib/uploadLimits";
 import {
   convertBufferToText,
   detectDocumentKind,
@@ -148,6 +154,10 @@ async function processDocumentUpload(
   const appendToMaterialTitle = options?.appendToMaterialTitle?.trim();
   const materialTitleFromFile = displayName.replace(/\.[^/.]+$/, "").trim();
 
+  if (exceedsUploadLimit(buffer.length)) {
+    return res.status(413).json(fileTooLargeBody());
+  }
+
   try {
     await requireMaterialUploadPermission(userId, {
       appendToMaterialTitle,
@@ -282,13 +292,23 @@ if (!fs.existsSync(uploadsDir)) {
 const upload = multer({
   dest: uploadsDir,
   limits: {
-    fileSize: 10 * 1024 * 1024,
+    fileSize: MAX_DOCUMENT_UPLOAD_BYTES,
   },
 });
 
+function singleDocumentUpload(req: Request, res: Response, next: NextFunction) {
+  upload.single("file")(req, res, (err: unknown) => {
+    if (err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE") {
+      return res.status(413).json(fileTooLargeBody());
+    }
+    if (err) return next(err);
+    next();
+  });
+}
+
 router
   .get("/", async (_req: Request, res: Response) => {
-    return res.status(200).send("You are ready to upload");
+    return res.status(200).json(uploadLimitsPayload());
   })
   .post(
     "/document",
@@ -323,7 +343,7 @@ router
       }
     }
   )
-  .post("/", requireAuth, upload.single("file"), async (req: Request, res: Response) => {
+  .post("/", requireAuth, singleDocumentUpload, async (req: Request, res: Response) => {
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded" });
     }

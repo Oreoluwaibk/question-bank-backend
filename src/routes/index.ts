@@ -9,6 +9,7 @@ import adminRouter from "./admin";
 import legalRouter from "./legal";
 import accountDeletionRouter from "./accountDeletion";
 import versionRouter from "./version";
+import chatRouter from "./chat";
 
 const router = Router();
 
@@ -22,5 +23,6 @@ router.use("/attempts", attemptRouter);
 router.use("/questions", questionRouter);
 router.use("/analytics", analyticsRouter);
 router.use("/subscription", subscriptionRouter);
+router.use("/chat", chatRouter);
 
 export default router;
