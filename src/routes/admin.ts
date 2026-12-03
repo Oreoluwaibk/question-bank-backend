@@ -30,6 +30,11 @@ import {
   updateAppVersionConfig,
   type UpdateAppVersionConfigInput,
 } from "../services/appVersionService";
+import {
+  deleteAdminChatMessage,
+  getAdminChatRoomDetail,
+  listAdminChatRooms,
+} from "../services/adminChatService";
 
 const router = Router();
 
@@ -155,6 +160,48 @@ router.get("/leaderboard", async (req: Request, res: Response) => {
     res.status(500).json({
       error:
         error instanceof Error ? error.message : "Failed to load leaderboard",
+    });
+  }
+});
+
+router.get("/chat/rooms", async (req: Request, res: Response) => {
+  try {
+    const query = typeof req.query.q === "string" ? req.query.q : "";
+    const page = Math.max(Number(req.query.page) || 1, 1);
+    const limit = Math.min(Math.max(Number(req.query.limit) || 20, 1), 50);
+
+    const result = await listAdminChatRooms(query, page, limit);
+    res.json(result);
+  } catch (error) {
+    console.error("Admin chat rooms list error:", error);
+    res.status(500).json({
+      error:
+        error instanceof Error ? error.message : "Failed to load chat rooms",
+    });
+  }
+});
+
+router.get("/chat/rooms/:id", async (req: Request, res: Response) => {
+  try {
+    const room = await getAdminChatRoomDetail(req.params.id);
+    res.json(room);
+  } catch (error) {
+    console.error("Admin chat room detail error:", error);
+    res.status(404).json({
+      error: error instanceof Error ? error.message : "Room not found",
+    });
+  }
+});
+
+router.delete("/chat/messages/:id", async (req: Request, res: Response) => {
+  try {
+    const result = await deleteAdminChatMessage(req.params.id);
+    res.json({ message: "Message removed", ...result });
+  } catch (error) {
+    console.error("Admin delete chat message error:", error);
+    res.status(400).json({
+      error:
+        error instanceof Error ? error.message : "Failed to delete message",
     });
   }
 });

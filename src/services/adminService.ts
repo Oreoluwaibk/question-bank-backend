@@ -9,6 +9,7 @@ import { listUserDevices } from "./deviceSessionService";
 import { isProTier } from "./subscriptionPlans";
 import { reactivateAccount, deactivateAccount } from "./accountService";
 import { countPendingDeletionRequests } from "./deletionRequestService";
+import { countChatMetrics } from "./adminChatService";
 import { getPublishedTermsVersion } from "./legalService";
 
 type ProfileRow = {
@@ -122,6 +123,7 @@ export async function getPlatformStats() {
     { data: subscriptions },
     recentProfilesResult,
     pendingDeletionRequests,
+    chatMetrics,
   ] = await Promise.all([
     supabaseAdmin
       .from("profiles")
@@ -141,6 +143,7 @@ export async function getPlatformStats() {
       .select("*", { count: "exact", head: true })
       .gte("created_at", sevenDaysAgo.toISOString()),
     countPendingDeletionRequests(),
+    countChatMetrics(),
   ]);
 
   const proUsers =
@@ -157,6 +160,7 @@ export async function getPlatformStats() {
     totalQuestions: totalQuestions ?? 0,
     signupsLast7Days: recentProfilesResult.count ?? 0,
     pendingDeletionRequests,
+    ...chatMetrics,
   };
 }
 
